@@ -1,20 +1,21 @@
 """Finalize manifest.json with real audio durations and add to queue.json.
 
 Usage:
-    uv run python -m tools.publish <paper-dir> [--no-queue]
+    uv run python -m tools.publish <staging-paper-dir> [--no-queue]
 """
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
+import shutil
 
-from app import library
+from app import config, library
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("paper_dir", type=Path)
+    ap.add_argument("paper_dir", type=Path, help="staging paper dir to publish")
     ap.add_argument("--no-queue", action="store_true", help="don't append to queue.json")
     args = ap.parse_args()
 
@@ -31,13 +32,23 @@ def main() -> None:
             updated += 1
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
 
+    target_dir = config.PAPERS_DIR / manifest["id"]
+    if target_dir.exists():
+        raise SystemExit(f"target already exists in library: {target_dir}")
+
     if not args.no_queue:
         q = library.read_queue()
         if manifest["id"] not in q:
             q.append(manifest["id"])
             library.write_queue(q)
 
-    print(f"✓ published {manifest['id']}  ({updated}/{len(manifest['sections'])} sections have audio)")
+    target_dir.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(args.paper_dir), str(target_dir))
+
+    print(
+        f"✓ published {manifest['id']} -> {target_dir}  "
+        f"({updated}/{len(manifest['sections'])} sections have audio)"
+    )
 
 
 if __name__ == "__main__":

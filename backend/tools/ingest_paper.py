@@ -1,9 +1,9 @@
-"""Fetch an arXiv paper's HTML, split into canonical sections, write source.md.
+"""Fetch an arXiv paper's HTML, split into canonical sections, write staging files.
 
 Usage:
     uv run python -m tools.ingest_paper <arxiv-url-or-id> [--paper-id <slug>]
 
-Writes to library/papers/<paper-id>/:
+Writes to staging/papers/<paper-id>/:
     source.md       - cleaned sectioned text for Claude to turn into a script
     manifest.json   - stub manifest (durations filled in later by `publish`)
 """
@@ -204,7 +204,7 @@ def main() -> None:
         )
 
     paper_id = args.paper_id or f"{arxiv_id}-{_slugify(title)}"
-    paper_dir = config.PAPERS_DIR / paper_id
+    paper_dir = config.STAGING_PAPERS_DIR / paper_id
     paper_dir.mkdir(parents=True, exist_ok=True)
     _write_source_md(paper_dir, title, authors, sections)
     _write_stub_manifest(paper_dir, paper_id, arxiv_id, title, authors, sections)

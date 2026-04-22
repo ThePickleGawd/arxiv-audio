@@ -11,6 +11,7 @@ build/
 
 # User data — the library is generated, not source
 library/
+staging/
 
 # TTS voice reference clips (user-provided, not in git)
 backend/tts/voices/*.wav
