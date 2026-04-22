@@ -1,6 +1,6 @@
 // Queue screen — continuous playlist + History tab.
 
-function QueueScreen({ papers, currentId, onOpenPaper, onOpenPlayer, onAdd, onReorder, onAddSuggestion, onRemove }) {
+function QueueScreen({ papers, currentId, onOpenPaper, onOpenPlayer, onAdd, onReorder, onPreviewSuggestion, onAddSuggestion, onRemove }) {
   const [tab, setTab] = React.useState('queue');
   return (
     <div style={{
@@ -20,7 +20,7 @@ function QueueScreen({ papers, currentId, onOpenPaper, onOpenPlayer, onAdd, onRe
         }}>
           {[
             { id: 'queue', label: 'Queue', meta: `${papers.length}` },
-            { id: 'history', label: 'History', meta: HISTORY.reduce((a, d) => a + d.papers.length, 0) + '' },
+            { id: 'history', label: 'History', meta: `${HISTORY.reduce((a, d) => a + d.papers.length, 0)}` },
           ].map(t => (
             <button key={t.id}
               onClick={() => setTab(t.id)}
@@ -46,9 +46,13 @@ function QueueScreen({ papers, currentId, onOpenPaper, onOpenPlayer, onAdd, onRe
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 22px calc(120px + env(safe-area-inset-bottom, 0px))' }}>
         {tab === 'queue' ? (
           <QueueTab
-            papers={papers} currentId={currentId}
-            onOpenPaper={onOpenPaper} onOpenPlayer={onOpenPlayer}
-            onReorder={onReorder} onAddSuggestion={onAddSuggestion}
+            papers={papers}
+            currentId={currentId}
+            onOpenPaper={onOpenPaper}
+            onOpenPlayer={onOpenPlayer}
+            onReorder={onReorder}
+            onPreviewSuggestion={onPreviewSuggestion}
+            onAddSuggestion={onAddSuggestion}
             onRemove={onRemove}
           />
         ) : (
@@ -81,10 +85,7 @@ function QueueScreen({ papers, currentId, onOpenPaper, onOpenPlayer, onAdd, onRe
   );
 }
 
-function QueueTab({ papers, currentId, onOpenPaper, onOpenPlayer, onReorder, onAddSuggestion, onRemove }) {
-  const [draggedIdx, setDraggedIdx] = React.useState(null);
-  const [overIdx, setOverIdx] = React.useState(null);
-
+function QueueTab({ papers, currentId, onOpenPaper, onOpenPlayer, onReorder, onPreviewSuggestion, onAddSuggestion, onRemove }) {
   const currentIdx = papers.findIndex(p => p.id === currentId);
   const nowPlaying = papers[currentIdx];
   const upNext = papers.filter((_, i) => i !== currentIdx);
@@ -94,8 +95,7 @@ function QueueTab({ papers, currentId, onOpenPaper, onOpenPlayer, onReorder, onA
       {nowPlaying && (
         <div style={{ marginTop: 16 }}>
           <SectionLabel>Now Playing</SectionLabel>
-          <PaperRow paper={nowPlaying} isCurrent={true}
-            onTap={onOpenPlayer} />
+          <PaperRow paper={nowPlaying} isCurrent={true} onTap={onOpenPlayer} />
         </div>
       )}
 
@@ -103,33 +103,20 @@ function QueueTab({ papers, currentId, onOpenPaper, onOpenPlayer, onReorder, onA
         <SectionLabel right={<span style={{
           fontFamily: 'JetBrains Mono, monospace',
           fontSize: 10, color: palette.textDim, letterSpacing: 0.3,
-        }}>drag to reorder</span>}>
+        }}>{upNext.length ? 'tap arrows to reorder' : 'queue is clear'}</span>}>
           Up Next · {upNext.length}
         </SectionLabel>
-        {upNext.map((p) => {
+        {upNext.map(p => {
           const realIdx = papers.findIndex(x => x.id === p.id);
           return (
-            <div
+            <PaperRow
               key={p.id}
-              draggable
-              onDragStart={() => setDraggedIdx(realIdx)}
-              onDragOver={(e) => { e.preventDefault(); setOverIdx(realIdx); }}
-              onDrop={() => {
-                if (draggedIdx !== null && draggedIdx !== realIdx) onReorder(draggedIdx, realIdx);
-                setDraggedIdx(null); setOverIdx(null);
-              }}
-              onDragEnd={() => { setDraggedIdx(null); setOverIdx(null); }}
-              style={{
-                opacity: draggedIdx === realIdx ? 0.4 : 1,
-                borderTop: overIdx === realIdx && draggedIdx !== realIdx ? `2px solid ${palette.accent}` : '2px solid transparent',
-              }}
-            >
-              <PaperRow paper={p}
-                onTap={() => onOpenPaper(p.id)}
-                showDragHandle
-                onRemove={() => onRemove(p.id)}
-              />
-            </div>
+              paper={p}
+              onTap={() => onOpenPaper(p.id)}
+              onMoveUp={realIdx > 0 ? () => onReorder(realIdx, realIdx - 1) : null}
+              onMoveDown={realIdx < papers.length - 1 ? () => onReorder(realIdx, realIdx + 1) : null}
+              onRemove={() => onRemove(p.id)}
+            />
           );
         })}
       </div>
@@ -142,7 +129,7 @@ function QueueTab({ papers, currentId, onOpenPaper, onOpenPlayer, onReorder, onA
           Suggested
         </SectionLabel>
         {SUGGESTIONS.slice(0, 4).map(s => (
-          <SuggestionRow key={s.id} s={s} onAdd={() => onAddSuggestion(s)} onTap={() => onAddSuggestion(s)} />
+          <SuggestionRow key={s.id} s={s} onAdd={() => onAddSuggestion(s)} onTap={() => onPreviewSuggestion(s)} />
         ))}
       </div>
     </>
@@ -165,7 +152,7 @@ function HistoryTab({ onOpenPaper }) {
             <span>{day.papers.length} paper{day.papers.length === 1 ? '' : 's'}</span>
           </div>
           {day.papers.map(p => (
-            <HistoryRow key={p.id} p={p} onTap={() => onOpenPaper(p.id)} />
+            <HistoryRow key={p.id} p={p} onTap={() => onOpenPaper(p)} />
           ))}
         </div>
       ))}
@@ -188,7 +175,7 @@ function SectionLabel({ children, right }) {
   );
 }
 
-function PaperRow({ paper, isCurrent, onTap, showDragHandle }) {
+function PaperRow({ paper, isCurrent, onTap, onMoveUp, onMoveDown, onRemove }) {
   const listened = paperListened(paper);
   const total = paperTotal(paper);
   const pct = Math.min(100, (listened / total) * 100);
@@ -258,25 +245,52 @@ function PaperRow({ paper, isCurrent, onTap, showDragHandle }) {
             fontFamily: 'JetBrains Mono, monospace', fontSize: 11, flexShrink: 0,
             color: isCurrent ? palette.accent : palette.textMuted,
           }}>
-            {isCurrent ? `${Math.round(pct)}% · ${fmtMin(total - listened)} left`
-              : started ? `${Math.round(pct)}% · ${fmtMin(total - listened)} left`
-              : fmtMin(total)}
+            {started ? `${Math.round(pct)}% · ${fmtMin(total - listened)} left` : fmtMin(total)}
           </span>
         </div>
       </div>
 
-      {showDragHandle && (
+      {(onMoveUp || onMoveDown || onRemove) && (
         <div
           onClick={(e) => e.stopPropagation()}
           style={{
-            display: 'flex', alignItems: 'center', color: palette.textDim,
-            padding: '0 2px', cursor: 'grab',
-          }}>
-          <Icon.Drag size={16} stroke={palette.textDim} />
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 6,
+            paddingLeft: 4,
+          }}
+        >
+          <button onClick={onMoveUp} disabled={!onMoveUp} style={miniIconButton(!!onMoveUp)} aria-label="Move up">
+            <Icon.Chevron dir="up" size={14} stroke={onMoveUp ? palette.text : palette.textDim} />
+          </button>
+          <button onClick={onMoveDown} disabled={!onMoveDown} style={miniIconButton(!!onMoveDown)} aria-label="Move down">
+            <Icon.Chevron dir="down" size={14} stroke={onMoveDown ? palette.text : palette.textDim} />
+          </button>
+          <button onClick={onRemove} style={miniIconButton(true)} aria-label="Remove from queue">
+            <Icon.Close size={12} stroke={palette.textMuted} />
+          </button>
         </div>
       )}
     </div>
   );
+}
+
+function miniIconButton(enabled) {
+  return {
+    width: 28,
+    height: 28,
+    borderRadius: 999,
+    border: `1px solid ${palette.line}`,
+    background: 'rgba(255,255,255,0.04)',
+    color: enabled ? palette.text : palette.textDim,
+    opacity: enabled ? 1 : 0.45,
+    cursor: enabled ? 'pointer' : 'default',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 0,
+  };
 }
 
 function SuggestionRow({ s, onAdd, onTap }) {

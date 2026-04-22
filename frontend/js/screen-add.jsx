@@ -1,12 +1,46 @@
 // Add-paper bottom sheet: curated suggestions (primary) + URL input (secondary).
 
-function AddSheet({ open, onClose, onAddFromSuggestion, onAddFromUrl }) {
+function AddSheet({ open, onClose, onPreviewSuggestion, onAddFromSuggestion, onAddFromUrl }) {
   const [tab, setTab] = React.useState('suggested');
+  const [sourceFilter, setSourceFilter] = React.useState('all');
   const [url, setUrl] = React.useState('');
+  const [dragOffset, setDragOffset] = React.useState(0);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const touchStartY = React.useRef(null);
 
   React.useEffect(() => {
-    if (!open) { setTab('suggested'); setUrl(''); }
+    if (!open) {
+      setTab('suggested');
+      setSourceFilter('all');
+      setUrl('');
+      setDragOffset(0);
+      setIsDragging(false);
+      touchStartY.current = null;
+    }
   }, [open]);
+
+  const filteredSuggestions = sourceFilter === 'all'
+    ? SUGGESTIONS
+    : SUGGESTIONS.filter(s => s.source === sourceFilter);
+
+  const beginDrag = (clientY) => {
+    touchStartY.current = clientY;
+    setIsDragging(true);
+  };
+
+  const updateDrag = (clientY) => {
+    if (touchStartY.current === null) return;
+    setDragOffset(Math.max(0, clientY - touchStartY.current));
+  };
+
+  const endDrag = () => {
+    if (touchStartY.current === null) return;
+    const shouldClose = dragOffset > 96;
+    touchStartY.current = null;
+    setIsDragging(false);
+    setDragOffset(0);
+    if (shouldClose) onClose();
+  };
 
   return (
     <>
@@ -22,17 +56,23 @@ function AddSheet({ open, onClose, onAddFromSuggestion, onAddFromUrl }) {
         background: '#131313',
         borderTopLeftRadius: 22, borderTopRightRadius: 22,
         borderTop: `1px solid ${palette.lineStrong}`,
-        transform: open ? 'translateY(0)' : 'translateY(100%)',
-        transition: 'transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1)',
+        transform: open ? `translateY(${dragOffset}px)` : 'translateY(100%)',
+        transition: isDragging ? 'none' : 'transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1)',
         maxHeight: '84%', display: 'flex', flexDirection: 'column',
         fontFamily: 'Inter Tight, -apple-system, system-ui, sans-serif',
         color: palette.text,
         overflow: 'hidden',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}>
-        <div style={{
-          display: 'flex', justifyContent: 'center', padding: '10px 0 4px',
-        }}>
+        <div
+          style={{
+            display: 'flex', justifyContent: 'center', padding: '10px 0 4px',
+          }}
+          onTouchStart={(e) => beginDrag(e.touches[0].clientY)}
+          onTouchMove={(e) => updateDrag(e.touches[0].clientY)}
+          onTouchEnd={endDrag}
+          onTouchCancel={endDrag}
+        >
           <div style={{
             width: 38, height: 4, borderRadius: 2,
             background: 'rgba(255,255,255,0.18)',
@@ -87,19 +127,51 @@ function AddSheet({ open, onClose, onAddFromSuggestion, onAddFromUrl }) {
               color: palette.textDim,
               borderBottom: `1px solid ${palette.line}`,
             }}>
-              <span style={{ color: palette.text }}>All</span>
-              <span>X</span>
-              <span>HF</span>
-              <span>αXiv</span>
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'twitter', label: 'X' },
+                { id: 'hf', label: 'HF' },
+                { id: 'alphaxiv', label: 'αXiv' },
+              ].map(filter => (
+                <button
+                  key={filter.id}
+                  onClick={() => setSourceFilter(filter.id)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    color: sourceFilter === filter.id ? palette.text : palette.textDim,
+                    cursor: 'pointer',
+                    font: 'inherit',
+                    letterSpacing: 'inherit',
+                    textTransform: 'inherit',
+                  }}
+                >
+                  {filter.label}
+                </button>
+              ))}
             </div>
 
-            {SUGGESTIONS.map(s => (
+            {filteredSuggestions.map(s => (
               <div key={s.id} style={{
                 display: 'flex', alignItems: 'flex-start', gap: 12,
                 padding: '16px 2px',
                 borderBottom: `1px solid ${palette.line}`,
               }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <button
+                  onClick={() => onPreviewSuggestion && onPreviewSuggestion(s)}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    margin: 0,
+                    color: 'inherit',
+                    textAlign: 'left',
+                    cursor: onPreviewSuggestion ? 'pointer' : 'default',
+                  }}
+                >
                   <div style={{
                     display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4,
                   }}>
@@ -123,7 +195,7 @@ function AddSheet({ open, onClose, onAddFromSuggestion, onAddFromUrl }) {
                     fontFamily: 'JetBrains Mono, monospace',
                     fontSize: 10, color: palette.textDim, letterSpacing: 0.2,
                   }}>{s.note}</div>
-                </div>
+                </button>
                 <button onClick={() => onAddFromSuggestion(s)} style={{
                   width: 34, height: 34, borderRadius: 999,
                   background: 'rgba(255,255,255,0.08)',
@@ -155,7 +227,7 @@ function AddSheet({ open, onClose, onAddFromSuggestion, onAddFromUrl }) {
               borderRadius: 10, marginBottom: 16,
               fontSize: 12.5, color: palette.textMuted, lineHeight: 1.4,
             }}>
-              <span style={{ color: palette.accent, fontWeight: 600 }}>Tip —</span>{' '}
+              <span style={{ color: palette.accent, fontWeight: 600 }}>Tip:</span>{' '}
               pasting URLs on phone is fiddly. Try the browser extension on your Mac,
               or just pick from Suggested.
             </div>
@@ -169,6 +241,11 @@ function AddSheet({ open, onClose, onAddFromSuggestion, onAddFromUrl }) {
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && url.trim()) {
+                  onAddFromUrl(url);
+                }
+              }}
               placeholder="arxiv.org/abs/2604.01823"
               style={{
                 width: '100%', boxSizing: 'border-box',
@@ -198,8 +275,7 @@ function AddSheet({ open, onClose, onAddFromSuggestion, onAddFromUrl }) {
               marginTop: 14,
               fontSize: 12, color: palette.textDim, lineHeight: 1.45,
             }}>
-              Takes about 90 seconds. We'll ping you when it's ready — or it'll just
-              be at the bottom of your queue next time you open the app.
+              Takes about 90 seconds. We'll queue it immediately so it is visible in your list.
             </div>
           </div>
         )}

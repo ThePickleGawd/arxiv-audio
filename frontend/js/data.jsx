@@ -14,6 +14,72 @@ const SECTIONS = [
 const makeSections = (durations) =>
   SECTIONS.map((s, i) => ({ ...s, duration: durations[i] }));
 
+const DEFAULT_SECTION_DURATIONS = [72, 248, 186, 412, 534, 164];
+const COVER_POOL = [
+  'covers/2604.01823.png',
+  'covers/2604.00112.png',
+  'covers/2603.17882.png',
+  'covers/2603.14421.png',
+  'covers/2603.09988.png',
+  'covers/2603.07754.png',
+  'covers/2602.21109.png',
+  'covers/2602.18844.png',
+];
+
+function seedFromId(id = '') {
+  return id.split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+}
+
+function buildDemoSections(id) {
+  const seed = seedFromId(id);
+  return makeSections(DEFAULT_SECTION_DURATIONS.map((duration, idx) => {
+    const delta = ((seed + idx * 17) % 41) - 20;
+    return Math.max(60, duration + delta);
+  }));
+}
+
+function pickDemoCover(id) {
+  return COVER_POOL[seedFromId(id) % COVER_POOL.length];
+}
+
+function buildDemoAbstract(paper) {
+  const topicByTag = {
+    'cs.CL': 'language models and retrieval systems',
+    'cs.CV': 'video and visual generation systems',
+    'cs.IR': 'search and retrieval systems',
+    'cs.LO': 'formal reasoning systems',
+    'cs.RO': 'robotics and embodied planning systems',
+  };
+  const topic = topicByTag[paper.tag] || 'modern machine learning systems';
+  return `${paper.title} is presented here as a concise listening brief on ${topic}. The summary focuses on the main claim, the setup behind the result, the most important evidence, and the practical caveats worth keeping in mind.`;
+}
+
+function clonePaper(paper) {
+  return {
+    ...paper,
+    authors: [...paper.authors],
+    sections: paper.sections.map(section => ({ ...section })),
+  };
+}
+
+function ensurePaperShape(seed, overrides = {}) {
+  const paper = { ...seed, ...overrides };
+  return {
+    id: paper.id,
+    title: paper.title,
+    authors: paper.authors || ['Unknown author'],
+    affiliation: paper.affiliation || 'Independent research',
+    posted: paper.posted || 'Today',
+    tag: paper.tag || 'cs.LG',
+    cover: paper.cover || pickDemoCover(paper.id),
+    sections: (paper.sections || buildDemoSections(paper.id)).map(section => ({ ...section })),
+    progressSec: paper.progressSec ?? 0,
+    sectionIdx: paper.sectionIdx ?? 0,
+    source: paper.source || 'hf',
+    abstract: paper.abstract || buildDemoAbstract(paper),
+  };
+}
+
 const PAPERS = [
   {
     id: '2604.01823',
@@ -219,4 +285,11 @@ const SUGGESTIONS = [
   },
 ];
 
-Object.assign(window, { SECTIONS, PAPERS, SUGGESTIONS, HISTORY });
+Object.assign(window, {
+  SECTIONS,
+  PAPERS,
+  SUGGESTIONS,
+  HISTORY,
+  clonePaper,
+  ensurePaperShape,
+});

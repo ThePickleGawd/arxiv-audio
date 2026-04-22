@@ -3,7 +3,6 @@
 const palette = {
   bg: '#0A0A0A',
   bgCard: '#141414',
-  bgRaised: '#1A1A1A',
   line: 'rgba(255,255,255,0.08)',
   lineStrong: 'rgba(255,255,255,0.14)',
   text: '#F5F2ED',
@@ -111,20 +110,6 @@ const Icon = {
       <line x1="3" y1="12" x2="15" y2="12"/>
       <line x1="3" y1="17" x2="11" y2="17"/>
       <polyline points="17 14 21 17 17 20" fill="none"/>
-    </svg>
-  ),
-  Drag: ({ size = 18, stroke = 'currentColor' }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={stroke}>
-      <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-      <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-      <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-    </svg>
-  ),
-  Dots: ({ size = 20, stroke = 'currentColor' }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={stroke}>
-      <circle cx="5" cy="12" r="1.8"/>
-      <circle cx="12" cy="12" r="1.8"/>
-      <circle cx="19" cy="12" r="1.8"/>
     </svg>
   ),
 };

@@ -22,12 +22,7 @@ function DetailScreen({ paper, onBack, onPlayFromSection, onAddToQueue, inQueue 
           fontFamily: 'JetBrains Mono, monospace',
           fontSize: 11, color: palette.textMuted, letterSpacing: 0.2,
         }}>{paper.id}</div>
-        <button style={{
-          background: 'none', border: 'none', cursor: 'pointer', padding: 8,
-          color: palette.text,
-        }}>
-          <Icon.Dots size={20} stroke={palette.text} />
-        </button>
+        <div style={{ width: 38 }} />
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '4px 22px calc(28px + env(safe-area-inset-bottom, 0px))' }}>
@@ -106,14 +101,7 @@ function DetailScreen({ paper, onBack, onPlayFromSection, onAddToQueue, inQueue 
             fontSize: 14.5, color: palette.text, lineHeight: 1.55,
             letterSpacing: -0.1,
           }}>
-            We investigate whether large-scale reinforcement learning from human feedback
-            on tool-use trajectories produces qualitatively different behavior than supervised
-            fine-tuning. Across 14 tasks and three model families we find{' '}
-            <span style={{ color: palette.accent, fontWeight: 500 }}>
-              a consistent emergence of compositional tool use
-            </span>{' '}
-            at ~6× the training compute of the SFT baseline. We argue that this threshold
-            is predictable from a simple scaling law on trajectory entropy.
+            {paper.abstract}
           </div>
         </div>
 

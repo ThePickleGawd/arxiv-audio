@@ -2,7 +2,7 @@
 
 function PlayerScreen({ paper, playing, onTogglePlay, speed, onSpeedChange,
   onNextSection, onPrevSection, onJumpSection, onNextPaper,
-  onBack, onOpenQueue, onOpenPaper }) {
+  hasNextPaper, onBack, onOpenQueue, onOpenPaper }) {
   const section = paper.sections[paper.sectionIdx] || paper.sections[paper.sections.length - 1];
 
   const totalElapsed = paperListened(paper);
@@ -125,16 +125,17 @@ function PlayerScreen({ paper, playing, onTogglePlay, speed, onSpeedChange,
           <SpeedControl speed={speed} onChange={onSpeedChange} />
 
           <button onClick={onNextPaper} style={{
-            background: 'none', cursor: 'pointer',
+            background: 'none', cursor: hasNextPaper ? 'pointer' : 'default',
             border: `1px solid ${palette.line}`,
             borderRadius: 999,
             padding: '8px 14px',
             display: 'flex', alignItems: 'center', gap: 6,
-            color: palette.text,
+            color: hasNextPaper ? palette.text : palette.textDim,
             fontFamily: 'Inter Tight, sans-serif',
             fontSize: 12, fontWeight: 600, letterSpacing: -0.1,
-          }} title="Next paper">
-            <Icon.NextPaper size={14} stroke={palette.text} />
+            opacity: hasNextPaper ? 1 : 0.45,
+          }} title="Next paper" disabled={!hasNextPaper}>
+            <Icon.NextPaper size={14} stroke={hasNextPaper ? palette.text : palette.textDim} />
             Next paper
           </button>
         </div>
