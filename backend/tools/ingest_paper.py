@@ -20,6 +20,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from app import config
+from app.synthesis import build_empty_synthesis
 
 ARXIV_ID_RE = re.compile(r"(\d{4}\.\d{4,5})(?:v\d+)?")
 
@@ -160,6 +161,33 @@ def _write_stub_manifest(
     (paper_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
+def _write_scaffold_files(
+    paper_dir: Path,
+    paper_id: str,
+    arxiv_id: str,
+    title: str,
+    sections: list[RawSection],
+) -> None:
+    section_records = [
+        {
+            "slug": f"{i+1:02d}_{section.slug}",
+            "title": section.title,
+        }
+        for i, section in enumerate(sections)
+    ]
+    synthesis = build_empty_synthesis(
+        paper_id=paper_id,
+        arxiv_id=arxiv_id,
+        title=title,
+        sections=section_records,
+    )
+    (paper_dir / "alphaxiv.overview.md").write_text("")
+    (paper_dir / "alphaxiv.full.md").write_text("")
+    (paper_dir / "synthesis.json").write_text(
+        json.dumps(synthesis.model_dump(), indent=2) + "\n"
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("source", help="arxiv URL or ID (e.g. 2312.00752)")
@@ -180,6 +208,7 @@ def main() -> None:
     paper_dir.mkdir(parents=True, exist_ok=True)
     _write_source_md(paper_dir, title, authors, sections)
     _write_stub_manifest(paper_dir, paper_id, arxiv_id, title, authors, sections)
+    _write_scaffold_files(paper_dir, paper_id, arxiv_id, title, sections)
     print(paper_dir)
 
 
