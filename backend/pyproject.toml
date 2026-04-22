@@ -12,16 +12,15 @@ dependencies = [
     "lxml>=5.0",
     "numpy>=1.26",
     "soundfile>=0.12",
-    "torch>=2.3",
-    "torchaudio>=2.3",
-    "vibevoice",
+    "mlx-audio>=0.2.10",
+    "tiktoken>=0.12.0",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.sources]
-vibevoice = { git = "https://github.com/vibevoice-community/VibeVoice" }
+mlx-audio = { git = "https://github.com/Blaizzy/mlx-audio" }
 
 [dependency-groups]
 dev = [

@@ -1,69 +1,42 @@
 # arxiv-audio
 
-Personal webapp that turns arXiv papers into PhD-level audio summaries for 30-min walks.
+Turn arXiv papers into dense, PhD-level audio summaries you can listen to on a walk.
 
-## Layout
+This repo is a small personal pipeline with two halves: a Python backend that ingests papers, generates per-section audio assets, and serves a local library; and a lightweight mobile-first frontend that plays those summaries as a PWA. The output library is file-based, so each paper ends up as a folder with source text, section scripts, audio files, metadata, and queue state that the frontend reads through the backend's `/api` and `/library` routes.
 
-- `backend/` — FastAPI player server + Python CLI tools (arXiv ingest, TTS synthesis, library publishing). Managed with `uv`.
-- `frontend/` — Vite + React PWA (TBD, designed against the library format below).
-- `library/` — user data. Auto-created on first run. Gitignored.
+The intended flow is simple: ingest a paper, write the section scripts, synthesize audio, publish it into the library, then open the player from your phone over Tailscale. Synthesis uses [Voxtral-4B-TTS-2603](https://huggingface.co/mistralai/Voxtral-4B-TTS-2603) on Apple Silicon via the [MLX community port](https://huggingface.co/mlx-community/Voxtral-4B-TTS-2603-mlx-bf16). Pick from 5 English presets (`casual_male`, `casual_female`, `cheerful_female`, `neutral_male`, `neutral_female`) — `neutral_male` is the default narrator.
 
-## Library format (contract between backend and frontend)
+## Usage
 
-```
-library/
-├── queue.json                         # ordered list of paper_ids
-├── preferences/
-│   └── events.jsonl                   # append-only log of skip/boring/replay events
-└── papers/
-    └── 2312.00752-mamba/
-        ├── manifest.json              # title, authors, arxiv_id, sections[]
-        ├── source.md                  # cleaned sectioned text (ingest output)
-        ├── cover.webp                 # optional, for Media Session artwork
-        ├── 01_abstract.script.json    # script text (Claude-authored)
-        ├── 01_abstract.mp3            # synthesized audio (TTS output)
-        ├── 01_abstract.json           # {duration_s, sample_rate, engine}
-        ├── 02_introduction.script.json
-        ├── 02_introduction.mp3
-        └── ...
-```
-
-Any tool that writes this layout integrates. The frontend reads it via the backend's `/api` and `/library` routes.
-
-## Per-paper workflow
-
-1. **Ingest** — `uv run python -m tools.ingest_paper <arxiv-url>` → fetches the ar5iv HTML, splits into canonical sections, writes `source.md` + stub `manifest.json`.
-2. **Script** — Claude Code itself reads `source.md` and writes one `NN_section.script.json` per section (PhD-level monologue, tone/depth knobs, assumed-knowledge injection). No separate LLM API call needed.
-3. **Synthesize** — `uv run python -m tools.synthesize_audio <paper-dir>` → renders each script through VibeVoice-1.5B, writes MP3s + per-section metadata.
-4. **Publish** — `uv run python -m tools.publish <paper-dir>` → finalizes `manifest.json` with real durations, appends to `queue.json`.
-5. **Listen** — phone opens the player over Tailscale; service worker caches audio for the walk.
-
-## TTS
-
-[VibeVoice-1.5B](https://huggingface.co/microsoft/VibeVoice-1.5B) (Microsoft, community fork at [vibevoice-community/VibeVoice](https://github.com/vibevoice-community/VibeVoice)). Runs on Apple Silicon via MPS. Voice-cloning-style: drop a 5-15s reference WAV at `backend/tts/voices/default.wav` and all synth reuses that voice. `tts/say_engine.py` is a stub fallback so the pipeline runs end-to-end before the model weights land.
-
-## Quick start
+### Setup
 
 ```bash
 cd backend
 uv sync
+```
 
-# smoke-test with macOS `say` (instant, terrible quality)
+### Process a paper
+
+```bash
+# 1. Ingest the paper into the library
 uv run python -m tools.ingest_paper https://arxiv.org/abs/2312.00752
-# ... Claude authors NN_section.script.json files ...
-uv run python -m tools.synthesize_audio library/papers/<paper-id> --engine say
+
+# 2. Write NN_section.script.json files for the new paper
+#    (done manually in Claude Code from source.md)
+
+# 3. Synthesize audio (first run downloads ~8 GB of MLX bf16 weights)
+uv run python -m tools.synthesize_audio library/papers/<paper-id>
+#    Optional: --voice cheerful_female (or any of the 5 English presets)
+
+# 4. Publish the paper into queue.json and finalize metadata
 uv run python -m tools.publish library/papers/<paper-id>
+```
 
-# real TTS (first run pulls ~3-5GB of weights)
-uv run python -m tts.vibevoice_engine --smoke-test
-uv run python -m tools.synthesize_audio library/papers/<paper-id> --engine vibevoice
+### Run the player
 
-# serve player + library to phone
+```bash
+cd backend
 uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Expose to phone via [Tailscale](https://tailscale.com/) — no port-forwarding, HTTPS for free, Media Session API works.
-
-## Status
-
-**v0** — ingest → script (via Claude Code) → synthesize → web player with Media Session API. Memory, recommendation feeds, and voice commands are explicitly deferred.
+Open the app from your phone through [Tailscale](https://tailscale.com/) so the PWA can reach the backend and cache audio for offline listening.
