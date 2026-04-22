@@ -6,6 +6,7 @@ Usage:
 Writes to staging/papers/<paper-id>/:
     source.md       - cleaned sectioned text for Claude to turn into a script
     manifest.json   - stub manifest (durations filled in later by `publish`)
+    synthesis.json  - empty app-facing synthesis scaffold
 """
 from __future__ import annotations
 
@@ -51,6 +52,21 @@ SECTION_ALIASES = {
     "future work": "conclusion",
 }
 
+SECTION_PREFIX_ALIASES = {
+    "evaluation": "experiments",
+    "ablation": "experiments",
+    "computational efficiency": "experiments",
+}
+
+CANONICAL_SECTION_TITLES = {
+    "abstract": "Abstract",
+    "introduction": "Introduction",
+    "related_work": "Related Work",
+    "method": "Method",
+    "experiments": "Experiments",
+    "conclusion": "Conclusion",
+}
+
 
 @dataclass
 class RawSection:
@@ -80,7 +96,28 @@ def _normalize_heading(t: str) -> str:
 
 def _canonical_slug(heading: str) -> str | None:
     key = _normalize_heading(heading).lower().rstrip(".:")
-    return SECTION_ALIASES.get(key)
+    if key in SECTION_ALIASES:
+        return SECTION_ALIASES[key]
+    for prefix, slug in SECTION_PREFIX_ALIASES.items():
+        if key.startswith(prefix):
+            return slug
+    return None
+
+
+def _extract_authors(soup: BeautifulSoup) -> list[str]:
+    authors: list[str] = []
+    for person in soup.select(".ltx_authors .ltx_personname"):
+        line_parts: list[str] = []
+        for child in person.children:
+            if getattr(child, "name", None) == "br":
+                break
+            text = child.get_text(" ", strip=True) if hasattr(child, "get_text") else str(child).strip()
+            if text:
+                line_parts.append(text)
+        first_line = " ".join(line_parts).strip()
+        if first_line:
+            authors.extend(part.strip() for part in first_line.split(" and ") if part.strip())
+    return authors
 
 
 def parse_sections(html: str) -> tuple[str, list[str], list[RawSection]]:
@@ -90,15 +127,32 @@ def parse_sections(html: str) -> tuple[str, list[str], list[RawSection]]:
     title_el = soup.select_one("h1.ltx_title_document") or soup.find("title")
     title = title_el.get_text(" ", strip=True) if title_el else "(untitled)"
 
-    authors = [a.get_text(" ", strip=True) for a in soup.select(".ltx_personname")]
+    authors = _extract_authors(soup)
 
-    sections: list[RawSection] = []
+    sections_by_slug: dict[str, RawSection] = {}
+    ordered_slugs: list[str] = []
+
+    def add_section(slug: str, text: str) -> None:
+        canonical_title = CANONICAL_SECTION_TITLES[slug]
+        cleaned_text = text.strip()
+        if not cleaned_text:
+            return
+        existing = sections_by_slug.get(slug)
+        if existing is None:
+            sections_by_slug[slug] = RawSection(
+                title=canonical_title,
+                slug=slug,
+                text=cleaned_text,
+            )
+            ordered_slugs.append(slug)
+            return
+        existing.text = f"{existing.text}\n\n{cleaned_text}"
 
     abstract_el = soup.select_one(".ltx_abstract")
     if abstract_el:
         text = abstract_el.get_text(" ", strip=True)
         text = re.sub(r"^abstract\s*[:\.]?\s*", "", text, flags=re.I)
-        sections.append(RawSection(title="Abstract", slug="abstract", text=text))
+        add_section("abstract", text)
 
     for sec in soup.select("section.ltx_section"):
         heading = sec.find(["h2", "h3"])
@@ -110,14 +164,15 @@ def parse_sections(html: str) -> tuple[str, list[str], list[RawSection]]:
             continue
         heading.decompose()
         text = sec.get_text(" ", strip=True)
-        sections.append(RawSection(title=_normalize_heading(raw_title), slug=slug, text=text))
+        add_section(slug, text)
 
+    sections = [sections_by_slug[slug] for slug in ordered_slugs]
     return title, authors, sections
 
 
 def _slugify(title: str) -> str:
     base = re.sub(r"[^a-zA-Z0-9]+", "-", title.lower()).strip("-")
-    return base[:40]
+    return base[:40].rstrip("-")
 
 
 def _write_source_md(paper_dir: Path, title: str, authors: list[str], sections: list[RawSection]) -> None:
@@ -181,8 +236,6 @@ def _write_scaffold_files(
         title=title,
         sections=section_records,
     )
-    (paper_dir / "alphaxiv.overview.md").write_text("")
-    (paper_dir / "alphaxiv.full.md").write_text("")
     (paper_dir / "synthesis.json").write_text(
         json.dumps(synthesis.model_dump(), indent=2) + "\n"
     )

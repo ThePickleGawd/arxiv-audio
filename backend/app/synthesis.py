@@ -1,22 +1,31 @@
 """Minimal on-disk scaffold for paper reading and synthesis artifacts."""
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class SectionPreview(BaseModel):
+    slug: str
+    title: str
+    preview: str = ""
 
 
 class UISummary(BaseModel):
     abstract: str = ""
-    section_previews: list[dict[str, str]]
+    section_previews: list[SectionPreview]
 
 
 class AudioSection(BaseModel):
     slug: str
     title: str
+    goal: str = ""
+    key_points: list[str] = Field(default_factory=list)
+    visual_anchors: list[str] = Field(default_factory=list)
     script: str = ""
 
 
 class AudioSynthesis(BaseModel):
-    voice: str = "Narrator"
+    voice: str = "neutral_male"
     sections: list[AudioSection]
 
 
@@ -41,11 +50,7 @@ def build_empty_synthesis(
         title=title,
         ui=UISummary(
             section_previews=[
-                {
-                    "slug": section["slug"],
-                    "title": section["title"],
-                    "preview": "",
-                }
+                SectionPreview(slug=section["slug"], title=section["title"])
                 for section in sections
             ],
         ),

@@ -30,6 +30,17 @@ def main() -> None:
         if meta.exists():
             s["duration_s"] = json.loads(meta.read_text())["duration_s"]
             updated += 1
+
+    synthesis_path = args.paper_dir / "synthesis.json"
+    if synthesis_path.exists():
+        synthesis = json.loads(synthesis_path.read_text())
+        manifest["abstract"] = synthesis.get("ui", {}).get("abstract", "")
+        previews = {
+            item["slug"]: item.get("preview", "")
+            for item in synthesis.get("ui", {}).get("section_previews", [])
+        }
+        for section in manifest["sections"]:
+            section["preview"] = previews.get(section["slug"], section.get("preview", ""))
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
 
     target_dir = config.PAPERS_DIR / manifest["id"]
