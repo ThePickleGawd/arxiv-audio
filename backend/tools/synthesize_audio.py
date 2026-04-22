@@ -3,7 +3,7 @@
 Usage:
     uv run python -m tools.synthesize_audio <paper-dir> [--voice <preset>]
 
-Reads:   <paper-dir>/NN_section.script.json   {"script": "...", "speaker": "Narrator"}
+Reads:   <paper-dir>/NN_section.script.json   {"script": "...", "speaker": "<voice-preset>"}
 Writes:  <paper-dir>/NN_section.mp3
          <paper-dir>/NN_section.json          {"duration_s": ..., "sample_rate": ..., "voice": ...}
 """

@@ -25,7 +25,7 @@ class AudioSection(BaseModel):
 
 
 class AudioSynthesis(BaseModel):
-    voice: str = "neutral_male"
+    voice: str = "casual_male"
     sections: list[AudioSection]
 
 

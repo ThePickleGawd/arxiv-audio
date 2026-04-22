@@ -7,7 +7,7 @@ package (pypi 0.2.10 doesn't include Voxtral yet — must install from git).
 
 No voice cloning in this port: pick from 20 preset names. English options:
 `casual_male`, `casual_female`, `cheerful_female`, `neutral_male`,
-`neutral_female`. Default `neutral_male` for a PhD-narrator vibe.
+`neutral_female`. Default `casual_male`.
 
 First run downloads ~8 GB of bf16 weights to the HF cache.
 
@@ -34,7 +34,7 @@ ENGLISH_VOICES = (
     "neutral_male",
     "neutral_female",
 )
-DEFAULT_VOICE = "neutral_male"
+DEFAULT_VOICE = "casual_male"
 _SAMPLE_RATE = 24000
 
 _model = None

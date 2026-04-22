@@ -33,7 +33,7 @@ def main() -> None:
         item["slug"]: item
         for item in synthesis["audio"]["sections"]
     }
-    speaker = synthesis["audio"].get("voice", "neutral_male")
+    speaker = synthesis["audio"].get("voice", "casual_male")
 
     manifest["abstract"] = synthesis["ui"].get("abstract", "")
     for section in manifest["sections"]:
