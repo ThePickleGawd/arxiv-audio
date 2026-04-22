@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ML Paper Audio</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="PhD-level audio summaries of ML research papers for walks.">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="color-scheme" content="dark">
+
+  <!-- iOS standalone PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ML Papers">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      height: 100%;
+      background: #0E0E10;
+      color: #F5F2ED;
+      font-family: 'Inter Tight', -apple-system, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+    * { box-sizing: border-box; }
+    ::-webkit-scrollbar { width: 0; height: 0; }
+
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(217,124,79,0.06), transparent 60%),
+        radial-gradient(ellipse 60% 50% at 100% 100%, rgba(80, 90, 130, 0.05), transparent 60%),
+        #0E0E10;
+    }
+
+    #root { height: 100%; display: flex; justify-content: center; }
+
+    /* Fill the viewport on phones; center with a mobile-sized column on wider screens. */
+    .mlpa-app {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      max-width: 460px;
+      background: #0A0A0A;
+      overflow: hidden;
+    }
+    @media (min-width: 640px) {
+      .mlpa-app {
+        margin: 24px 0;
+        height: calc(100% - 48px);
+        border-radius: 24px;
+        box-shadow: 0 40px 100px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04);
+      }
+    }
+
+    /* Disable iOS tap highlight / callout for that native feel. */
+    button, a, [role="button"] {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    button { font-family: inherit; }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" src="js/data.jsx"></script>
+  <script type="text/babel" src="js/ui.jsx"></script>
+  <script type="text/babel" src="js/screen-queue.jsx"></script>
+  <script type="text/babel" src="js/screen-player.jsx"></script>
+  <script type="text/babel" src="js/screen-detail.jsx"></script>
+  <script type="text/babel" src="js/screen-add.jsx"></script>
+  <script type="text/babel" src="js/app.jsx"></script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch((err) => {
+          console.warn('SW registration failed', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

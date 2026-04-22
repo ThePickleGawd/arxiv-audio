@@ -1,4 +1,4 @@
-"""FastAPI app — serves /api and static /library to the player."""
+"""FastAPI app — serves the PWA at /, JSON at /api, and static audio at /library."""
 from __future__ import annotations
 
 from fastapi import FastAPI
@@ -32,6 +32,10 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     def health() -> dict:
         return {"ok": True, "library_dir": str(config.LIBRARY_DIR)}
+
+    # PWA shell. Mounted last so /api and /library take precedence.
+    if config.FRONTEND_DIR.exists():
+        app.mount("/", StaticFiles(directory=config.FRONTEND_DIR, html=True), name="frontend")
 
     return app
 

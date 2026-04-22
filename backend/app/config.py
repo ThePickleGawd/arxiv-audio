@@ -10,6 +10,7 @@ LIBRARY_DIR = Path(os.environ.get("LIBRARY_DIR", _REPO_ROOT / "library"))
 PAPERS_DIR = LIBRARY_DIR / "papers"
 QUEUE_FILE = LIBRARY_DIR / "queue.json"
 EVENTS_FILE = LIBRARY_DIR / "preferences" / "events.jsonl"
+FRONTEND_DIR = Path(os.environ.get("FRONTEND_DIR", _REPO_ROOT / "frontend"))
 
 CANONICAL_SECTIONS = (
     "abstract",
